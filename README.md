@@ -47,13 +47,16 @@ cc -O2 -o linfbsd src/main.c
 ./linfbsd uname -a
 ./linfbsd ls /bin
 ./linfbsd cat /etc/os-release
+./linfbsd sh         # 交互终端 (bash 同样)
 ```
 
 ### Termux (Android)
 ```bash
 bash termux/install-termux.sh
-linfbsd
+linfbsd sh           # 交互终端
 ```
+
+或从 Releases 下载 `linfbsd-arm64`（musl 静态）：`chmod +x linfbsd-arm64 && ./linfbsd-arm64 sh`
 
 ### Windows
 从 [Releases](../../releases) 下载 `linfbsd.exe` 直接运行。

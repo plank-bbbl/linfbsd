@@ -13,7 +13,7 @@
 #include <time.h>
 
 #define DISTRO "LinFBSD"
-#define VERSION "0.1.0"
+#define VERSION "0.1.3"
 
 /* ---- syscall translation layer (Linux number -> host action) ---- */
 enum { LNX_read=0, LNX_write=1, LNX_open=2, LNX_close=3,
@@ -21,7 +21,7 @@ enum { LNX_read=0, LNX_write=1, LNX_open=2, LNX_close=3,
 
 static long lin_syscall(long nr, const char *buf, long len) {
     switch (nr) {
-    case LNX_write: fwrite(buf, 1, (size_t)len, stdout); return len;
+    case LNX_write: fwrite(buf, 1, (size_t)len, stdout); fflush(stdout); return len;
     case LNX_getpid: return 1; /* demo pid */
     case LNX_exit: exit((int)len);
     default: return -38; /* -ENOSYS */
@@ -33,8 +33,8 @@ static void lin_write(const char *s) { lin_syscall(LNX_write, s, (long)strlen(s)
 struct file { const char *path; const char *data; };
 static const struct file rootfs[] = {
     {"/etc/os-release",
-     "NAME=\"LinFBSD\"\nID=linfbsd\nVERSION=\"0.1.0\"\n"
-     "PRETTY_NAME=\"LinFBSD 0.1.0 (FreeBSD kernel, Linux userland)\"\n"},
+     "NAME=\"LinFBSD\"\nID=linfbsd\nVERSION=\"0.1.3\"\n"
+     "PRETTY_NAME=\"LinFBSD 0.1.3 (FreeBSD kernel, Linux userland)\"\n"},
     {"/etc/hostname", "linfbsd\n"},
     {"/etc/motd", "Welcome to LinFBSD - FreeBSD kernel, Linux distribution.\n"},
     {"/bin/ls", "[builtin]"}, {"/bin/cat", "[builtin]"},
@@ -82,6 +82,7 @@ static int cmd_date(void) {
 static int run_cmd(int argc, char **argv) {
     if (!argc) return 0;
     const char *c = argv[0];
+    if (!strncmp(c, "/bin/", 5)) c += 5;
     if (!strcmp(c,"uname")) return cmd_uname(argc,argv);
     if (!strcmp(c,"ls")) return cmd_ls(argc,argv);
     if (!strcmp(c,"cat")) return cmd_cat(argc,argv);
@@ -97,7 +98,30 @@ static int run_cmd(int argc, char **argv) {
     lin_write(c); lin_write(": command not found\n"); return 127;
 }
 
+/* ---- interactive shell: linfbsd sh / linfbsd bash ---- */
+static int shell(void) {
+    char line[1024];
+    lin_write("LinFBSD " VERSION " shell (FreeBSD kernel, Linux userland)\n");
+    lin_write("Type 'help' for builtins, 'exit' to quit.\n");
+    for (;;) {
+        lin_write("linfbsd$ ");
+        if (!fgets(line, sizeof line, stdin)) { lin_write("\n"); break; }
+        char *argv[64]; int argc = 0;
+        char *tok = strtok(line, " \t\r\n");
+        while (tok && argc < 63) { argv[argc++] = tok; tok = strtok(NULL, " \t\r\n"); }
+        if (!argc) continue;
+        if (!strcmp(argv[0], "exit") || !strcmp(argv[0], "quit")) break;
+        if (!strcmp(argv[0], "sh") || !strcmp(argv[0], "bash") ||
+            !strcmp(argv[0], "/bin/sh") || !strcmp(argv[0], "/bin/bash")) continue;
+        run_cmd(argc, argv);
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc > 1 && (!strcmp(argv[1],"sh") || !strcmp(argv[1],"bash") ||
+                     !strcmp(argv[1],"/bin/sh") || !strcmp(argv[1],"/bin/bash")))
+        return shell();
     if (argc > 1) return run_cmd(argc-1, argv+1); /* single command */
     /* self-test / demo boot */
     lin_write(DISTRO " " VERSION " booting (FreeBSD kernel concept)\n");
@@ -106,6 +130,6 @@ int main(int argc, char **argv) {
     char *a3[] = {"cat", "/etc/os-release"};
     char *a4[] = {"ls", "/bin"};
     run_cmd(2,a1); run_cmd(2,a2); run_cmd(2,a3); run_cmd(2,a4);
-    lin_write("LinFBSD self-test OK. Try: linfbsd uname -a / linfbsd ls /bin\n");
+    lin_write("LinFBSD self-test OK. Try: linfbsd sh / linfbsd uname -a / linfbsd ls /bin\n");
     return 0;
 }
