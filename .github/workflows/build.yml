@@ -16,6 +16,17 @@ jobs:
           ./linfbsd-linux uname -a
       - uses: actions/upload-artifact@v4
         with: {name: linfbsd-linux, path: linfbsd-linux}
+  arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+          aarch64-linux-gnu-gcc -O2 -static -o linfbsd-arm64 src/main.c
+          file linfbsd-arm64
+      - uses: actions/upload-artifact@v4
+        with: {name: linfbsd-arm64, path: linfbsd-arm64}
   windows:
     runs-on: windows-latest
     steps:
@@ -29,7 +40,7 @@ jobs:
         with: {name: linfbsd-windows, path: linfbsd.exe}
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [linux, windows]
+    needs: [linux, windows, arm64]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -38,5 +49,6 @@ jobs:
         with:
           files: |
             dist/linfbsd-linux/linfbsd-linux
+            dist/linfbsd-arm64/linfbsd-arm64
             dist/linfbsd-windows/linfbsd.exe
           generate_release_notes: true
