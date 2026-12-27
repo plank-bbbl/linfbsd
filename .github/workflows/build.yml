@@ -21,9 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
-          aarch64-linux-gnu-gcc -O2 -static -o linfbsd-arm64 src/main.c
+          # musl static: glibc static hits Android seccomp (Bad system call) in Termux
+          pip install -q ziglang
+          python3 -m ziglang cc -target aarch64-linux-musl -O2 -static -o linfbsd-arm64 src/main.c
           file linfbsd-arm64
       - uses: actions/upload-artifact@v4
         with: {name: linfbsd-arm64, path: linfbsd-arm64}
