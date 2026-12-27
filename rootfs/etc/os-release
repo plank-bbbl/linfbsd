@@ -1,0 +1,4 @@
+NAME="LinFBSD"
+ID=linfbsd
+VERSION="0.1.0"
+PRETTY_NAME="LinFBSD 0.1.0 (FreeBSD kernel, Linux userland)"

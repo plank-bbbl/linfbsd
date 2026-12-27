@@ -1,0 +1,42 @@
+name: Build LinFBSD
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gcc -O2 -static -o linfbsd-linux src/main.c
+          ./linfbsd-linux
+          ./linfbsd-linux uname -a
+      - uses: actions/upload-artifact@v4
+        with: {name: linfbsd-linux, path: linfbsd-linux}
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          gcc -O2 -static -o linfbsd.exe src/main.c
+          .\linfbsd.exe
+          .\linfbsd.exe uname -a
+      - uses: actions/upload-artifact@v4
+        with: {name: linfbsd-windows, path: linfbsd.exe}
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: dist}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/linfbsd-linux/linfbsd-linux
+            dist/linfbsd-windows/linfbsd.exe
+          generate_release_notes: true
